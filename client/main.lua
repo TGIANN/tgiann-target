@@ -5,7 +5,6 @@ if not LoadResourceFile(cache.resource, 'web/build/index.html') or not LoadResou
     return error(err)
 end
 
-
 lib.locale()
 
 local world = require 'client.utils.world'
@@ -41,11 +40,14 @@ local getOptionAnchor = world.getOptionAnchor
 local drawMarker = world.drawMarker
 
 -- Settings (see client/config.lua).
+local oldMode = config.targetMode == 'old'
+local settingsOpen = false
 local checkInterval = config.checkInterval
 local holdDuration = config.holdDuration
 local interactControl = config.interactControl
 local maxDistance = config.maxDistance
 local focusRadiusSq = config.focusRadius * config.focusRadius
+local objectProbeTolerance = config.objectProbeTolerance
 local hideCrosshairWhileAiming = config.hideCrosshairWhileAiming
 local debug = config.debug
 local themeColor = config.themeColor -- mutable; updated by the tgiann colour sync
@@ -74,6 +76,9 @@ local function sendTheme(background, color)
     ebox.setTheme(data)
 end
 
+-- Push the theme to the DUI once it has actually loaded (no fixed delay).
+ebox.onReady(sendTheme)
+
 -- Sync with tgiann-core's live colour changes when present.
 RegisterNetEvent('tgiann-lumihud:setLumiHudColor', function(colour)
     if type(colour) ~= 'table' then return end
@@ -96,6 +101,7 @@ local menuOpen = false
 ---@type table?
 local menuTarget
 
+local oldEyeActive = false
 ---@param option TargetOption
 ---@param distance number
 ---@param endCoords vector3
@@ -429,6 +435,28 @@ local function rebuildLocations(playerCoords)
         entityModel = okModel and m or 0
     end
 
+    if objectProbeTolerance > 0 and entityHit > 0 and entityType == 0 then
+        local oHit, oEnt, oCoords = lib.raycast.fromCamera(16, 4, 20)
+
+        if oHit and oEnt and oEnt > 0 then
+            local oCoordsValid = oCoords or endCoords
+            local oDist = #(playerCoords - oCoordsValid)
+
+            if oDist <= distance + objectProbeTolerance then
+                local okType, t = pcall(GetEntityType, oEnt)
+                local okModel, m = pcall(GetEntityModel, oEnt)
+
+                if okType and t > 0 and okModel then
+                    entityHit = oEnt
+                    entityType = t
+                    entityModel = m or 0
+                    endCoords = oCoordsValid
+                    distance = oDist
+                end
+            end
+        end
+    end
+
     if debug and entityHit ~= lastEntity then
         if lastEntity and lastEntity > 0 then SetEntityDrawOutline(lastEntity, false) end
         if entityHit > 0 and entityType ~= 1 then SetEntityDrawOutline(entityHit, true) end
@@ -567,6 +595,32 @@ local function openGlobalMenu()
     sendNui('openMenu', { title = locale('open_global_menu'), options = opts })
 end
 
+---Execute a resolved option's action (onSelect/export/event/serverEvent/command).
+---Shared by the modern menu and the old-mode eye.
+---@param option TargetOption
+---@param zone? table the zone the option belongs to (for export resource resolution)
+local function dispatchOption(option, zone)
+    local ok, err = pcall(function()
+        if option.onSelect then
+            option.onSelect(option.qtarget and currentTarget.entity or getResponse(option))
+        elseif option.export then
+            local scriptName = option.resource or zone and zone.resource
+            assert(scriptName, 'option.export requires a resource name (option.resource or zone.resource)')
+            exports[scriptName][option.export](nil, getResponse(option))
+        elseif option.event then
+            TriggerEvent(option.event, getResponse(option))
+        elseif option.serverEvent then
+            TriggerServerEvent(option.serverEvent, getResponse(option, true))
+        elseif option.command then
+            ExecuteCommand(option.command)
+        end
+    end)
+
+    if not ok then
+        lib.print.error(('error running option "%s": %s'):format(option.name or '?', err))
+    end
+end
+
 ---Runs the action attached to a single option (shared by E-trigger and menu click).
 ---@param ref table { typeKey?, optionIndex, zoneIndex?, builtin? }
 ---@return boolean openedSubMenu
@@ -584,7 +638,10 @@ local function runOption(ref)
     local option = zone and zone.options[ref.optionIndex]
         or (ref.typeKey and options[ref.typeKey] and options[ref.typeKey][ref.optionIndex])
 
-    if not option then return false end
+    if not option then
+        closeMenu()
+        return false
+    end
 
     currentTarget.zone = zone and zone.id or nil
 
@@ -610,36 +667,12 @@ local function runOption(ref)
         return true
     end
 
-    local ok, err = pcall(function()
-        if option.onSelect then
-            option.onSelect(option.qtarget and currentTarget.entity or getResponse(option))
-        elseif option.export then
-            exports[option.resource or zone.resource][option.export](nil, getResponse(option))
-        elseif option.event then
-            TriggerEvent(option.event, getResponse(option))
-        elseif option.serverEvent then
-            TriggerServerEvent(option.serverEvent, getResponse(option, true))
-        elseif option.command then
-            ExecuteCommand(option.command)
-        end
-    end)
-
-    if not ok then
-        lib.print.error(('error running option "%s": %s'):format(option.name or '?', err))
-    end
+    closeMenu()
+    dispatchOption(option, zone)
 
     return false
 end
 
-RegisterNUICallback('select', function(data, cb)
-    cb(1)
-
-    local openedSubMenu = runOption(data)
-
-    if not openedSubMenu then
-        closeMenu()
-    end
-end)
 
 RegisterNUICallback('closeMenu', function(_, cb)
     cb("ok")
@@ -657,7 +690,15 @@ lib.addKeybind({
     defaultKey = config.defaultHotkey,
     defaultMapper = 'keyboard',
     description = locale('open_global_menu'),
-    onPressed = openGlobalMenu
+    -- Runtime-branched so the ALT key follows the live mode:
+    --   modern -> tap ALT opens the global menu.
+    --   old    -> hold ALT enables the eye (handled by the loop below); release disables.
+    onPressed = function()
+        if oldMode then oldEyeActive = true else openGlobalMenu() end
+    end,
+    onReleased = function()
+        if oldMode then oldEyeActive = false end
+    end,
 })
 
 -- Interact handling -----------------------------------------------------------
@@ -693,6 +734,39 @@ local function setContext(loc)
     end
 end
 
+-- Build the option list for whatever is under the crosshair (entity + zones it sits in)
+-- and act on it: open the clickable menu when there is more than one option, run the
+-- single option directly, or do nothing when there are none. Shared by the modern E
+-- trigger and the old-mode left-click.
+---@return boolean handled true when a menu was opened or an option was run
+local function openAimMenu()
+    local aimTarget = {
+        aim = true,
+        entity = currentTarget.entity,
+        entityType = currentTarget.entityType,
+        entityModel = currentTarget.entityModel,
+        coords = currentTarget.coords,
+        dist = currentTarget.distance,
+    }
+    local opts = collectOptions(aimTarget)
+
+    if #opts > 1 then
+        menuOpen = true
+        menuTarget = aimTarget
+        currentMenu = nil
+        table.wipe(menuHistory)
+        state.setNuiFocus(true, true)
+        sendNui('clearTargets')
+        sendNui('openMenu', { title = locale('interact'), options = opts })
+        return true
+    elseif #opts == 1 then
+        runOption(opts[1])
+        return true
+    end
+
+    return false
+end
+
 ---@param loc table active location
 local function handleInteract(loc)
     if IsControlPressed(0, interactControl) then
@@ -704,30 +778,8 @@ local function handleInteract(loc)
             holdConsumed = true
             holdStart = nil
 
-            if loc.aimed or loc.inAim then
-                local aimTarget = {
-                    aim = true,
-                    entity = currentTarget.entity,
-                    entityType = currentTarget.entityType,
-                    entityModel = currentTarget.entityModel,
-                    coords = currentTarget.coords,
-                    dist = currentTarget.distance,
-                }
-                local opts = collectOptions(aimTarget)
-
-                if #opts > 1 then
-                    menuOpen = true
-                    menuTarget = aimTarget
-                    currentMenu = nil
-                    table.wipe(menuHistory)
-                    state.setNuiFocus(true, true)
-                    sendNui('clearTargets')
-                    sendNui('openMenu', { title = locale('interact'), options = opts })
-                    return
-                elseif #opts == 1 then
-                    runOption(opts[1])
-                    return
-                end
+            if (loc.aimed or loc.inAim) and openAimMenu() then
+                return
             end
 
             -- Otherwise it's a standalone proximity target (not under the crosshair).
@@ -881,31 +933,359 @@ local function stopRender()
     activeKey = nil
 end
 
-CreateThread(function()
-    while true do
-        if menuOpen then
-            sleep = 500
-            stopRender()
-        elseif not state.isDisabled() and not IsPauseMenuActive() and not lib.progressActive() then
-            locations = rebuildLocations(GetEntityCoords(cache.ped))
+-- Old (eye) mode: hold ALT to aim, point at a target to list its options, left-click to
+-- pick. Each mode owns its intervals; setMode swaps them.
+local DisablePlayerFiring = DisablePlayerFiring
+local IsDisabledControlJustPressed = IsDisabledControlJustPressed
+local DisableControlAction = DisableControlAction
 
-            if #locations > 0 then
-                if not renderInterval then renderInterval = SetInterval(render, 0) end
-            elseif renderInterval then
-                stopRender()
+-- Whether the current crosshair target exposes any option (drives focus grabbing).
+local eyeHasTarget = false
+-- Serialised last-sent list, so identical option sets aren't re-sent every tick.
+local lastEyeSig
+-- Whether the eye reticle is currently sent to the NUI as visible.
+local eyeShown = false
+
+---Build the inline option list for what the crosshair currently points at: the
+---entity's options, the always-available global options, and any zone it sits in.
+---@return table list of { label, icon, iconColor?, arrow?, typeKey?/zoneIndex?, optionIndex }
+local function collectEyeOptions()
+    -- Point the options metatable at the aimed entity (or clear it when aiming at
+    -- nothing, so only globals remain).
+    if currentTarget.entity and currentTarget.entity > 0 then
+        options:set(currentTarget.entity, currentTarget.entityType, currentTarget.entityModel or nil)
+    else
+        options:wipe()
+    end
+
+    local list = {}
+
+    -- Entity options (ped/vehicle/object globals, model, entity, localEntity groups).
+    for typeKey, group in pairs(options) do
+        if typeKey ~= '__global' then
+            for i = 1, #group do
+                local option = group[i]
+
+                if not shouldHide(option, currentTarget.distance, currentTarget.coords,
+                        currentTarget.entity, currentTarget.entityType, currentTarget.entityModel) then
+                    list[#list + 1] = {
+                        label = option.label,
+                        icon = option.icon or 'fa-solid fa-circle',
+                        arrow = option.openMenu and true or nil,
+                        iconColor = option.iconColor,
+                        typeKey = typeKey,
+                        optionIndex = i,
+                    }
+                end
             end
-        elseif renderInterval then
-            stopRender()
-            locations = {}
         end
+    end
 
-        Wait(checkInterval)
+    -- Global options (addGlobalOption) -- always available in the eye
+    local globals = options.__global
+    for i = 1, #globals do
+        local option = globals[i]
+
+        if not shouldHide(option, 0, currentTarget.coords, currentTarget.entity or 0) then
+            list[#list + 1] = {
+                label = option.label,
+                icon = option.icon or 'fa-solid fa-circle',
+                arrow = option.openMenu and true or nil,
+                iconColor = option.iconColor,
+                typeKey = '__global',
+                optionIndex = i,
+            }
+        end
+    end
+
+    -- Zones the crosshair point falls inside.
+    for zi = 1, #nearbyZones do
+        local zone = nearbyZones[zi]
+
+        if zone.options and zone:contains(currentTarget.coords) then
+            for i = 1, #zone.options do
+                local option = zone.options[i]
+
+                if not shouldHide(option, currentTarget.distance, currentTarget.coords, currentTarget.entity or 0) then
+                    list[#list + 1] = {
+                        label = option.label,
+                        icon = option.icon or 'fa-solid fa-circle',
+                        arrow = option.openMenu and true or nil,
+                        iconColor = option.iconColor,
+                        zoneIndex = zi,
+                        optionIndex = i,
+                    }
+                end
+            end
+        end
+    end
+
+    addGoBack(list)
+
+    return list
+end
+
+---Re-collect and push the option list immediately (used after sub-menu navigation,
+---which happens while focused so the throttled detection loop is paused).
+local function refreshEye()
+    local list = collectEyeOptions()
+    eyeHasTarget = #list > 0
+    lastEyeSig = #list > 0 and json.encode(list) or ''
+    sendNui('eyeOptions', list)
+end
+
+-- Assigned to the forward-declared upvalue so the NUI 'select' callback can call it.
+local runEyeOption = function(ref)
+    if ref.builtin == 'goback' then
+        local depth = #menuHistory
+        currentMenu = menuHistory[depth]
+        if depth > 0 then menuHistory[depth] = nil end
+        refreshEye()
+        return
+    end
+
+    local zone = ref.zoneIndex and nearbyZones[ref.zoneIndex]
+    ---@type TargetOption?
+    local option = zone and zone.options[ref.optionIndex]
+        or (ref.typeKey and options[ref.typeKey] and options[ref.typeKey][ref.optionIndex])
+
+    if not option then return end
+
+    currentTarget.zone = zone and zone.id or nil
+
+    if option.openMenu then
+        menuHistory[#menuHistory + 1] = currentMenu
+        currentMenu = option.openMenu ~= 'home' and option.openMenu or nil
+        refreshEye()
+        return
+    end
+
+    dispatchOption(option, zone)
+
+    -- Terminal option: leave any sub-menu and release the cursor (the next detection
+    -- tick refills the list now that we are unfocused again).
+    currentMenu = nil
+    table.wipe(menuHistory)
+    state.setNuiFocus(false, false)
+    eyeHasTarget = false
+    lastEyeSig = nil
+    sendNui('eyeOptions', {})
+end
+
+RegisterNUICallback('select', function(data, cb)
+    cb(1)
+    if oldMode then
+        if runEyeOption then runEyeOption(data) end
+    else
+        runOption(data)
     end
 end)
+
+-- Interval tick callbacks
+-- Eye detection: while the eye is active and the cursor is NOT grabbed, scan what the
+-- crosshair points at and (re)send the option list when it changes. Freezes (no send)
+-- while focused so the list stays put under the cursor.
+local function eyeDetectTick()
+    if oldEyeActive and not settingsOpen and not state.isDisabled()
+        and not IsPauseMenuActive() and not lib.progressActive() then
+        if not eyeShown then
+            eyeShown = true
+            state.setActive(true)
+            sendNui('eyeActive', true)
+        end
+
+        if not IsNuiFocused() then
+            -- Keep the result so the per-frame tick can draw ambient rings on every
+            -- nearby target (registered entities + zones), like modern mode.
+            locations = rebuildLocations(GetEntityCoords(cache.ped))
+
+            local list = collectEyeOptions()
+            local sig = #list > 0 and json.encode(list) or ''
+
+            if sig ~= lastEyeSig then
+                lastEyeSig = sig
+                eyeHasTarget = #list > 0
+                sendNui('eyeOptions', list)
+            end
+        end
+    elseif eyeShown then
+        eyeShown = false
+        state.setActive(false)
+        if IsNuiFocused() then state.setNuiFocus(false, false) end
+        sendNui('eyeActive', false)
+        lastEyeSig = nil
+        eyeHasTarget = false
+        locations = {}
+    end
+end
+
+-- Eye per-frame (0ms interval): draw ambient rings, suppress firing/aim, grab the
+-- cursor on left-click when a target is present, release on right-click/aim or loss.
+local function eyeInputTick()
+    if not (oldEyeActive and not settingsOpen and not state.isDisabled() and not IsPauseMenuActive()) then
+        return
+    end
+
+    -- Ambient ring at every nearby target location (same sprite as modern mode).
+    for i = 1, #locations do
+        local loc = locations[i]
+        local coords = loc.optionRef
+            and getOptionAnchor(loc.optionRef, loc.entity, loc.entityModel)
+            or loc.coords
+        drawMarker(coords)
+    end
+
+    DisablePlayerFiring(cache.playerId, true)
+    DisableControlAction(0, 24, true)  -- INPUT_ATTACK (left mouse)
+    DisableControlAction(0, 25, true)  -- INPUT_AIM (right mouse)
+    DisableControlAction(0, 140, true) -- melee light
+    DisableControlAction(0, 141, true) -- melee heavy
+    DisableControlAction(0, 142, true) -- melee alt
+
+    if IsNuiFocused() then
+        DisableControlAction(0, 1, true) -- look left/right
+        DisableControlAction(0, 2, true) -- look up/down
+
+        if not eyeHasTarget or IsDisabledControlJustPressed(0, 25) then
+            state.setNuiFocus(false, false)
+        end
+    elseif eyeHasTarget and IsDisabledControlJustPressed(0, 24) then
+        state.setNuiFocus(true, true, true)
+    end
+end
+
+-- Modern detection: rebuild the target list; the per-frame render is its own 0ms
+-- interval that only exists while there are targets.
+local function modernTick()
+    if settingsOpen then
+        if renderInterval then stopRender() end
+        return
+    end
+
+    if menuOpen then
+        stopRender()
+    elseif not state.isDisabled() and not IsPauseMenuActive() and not lib.progressActive() then
+        locations = rebuildLocations(GetEntityCoords(cache.ped))
+
+        if #locations > 0 then
+            if not renderInterval then renderInterval = SetInterval(render, 0) end
+        elseif renderInterval then
+            stopRender()
+        end
+    elseif renderInterval then
+        stopRender()
+        locations = {}
+    end
+end
+
+-- Mode lifecycle: each mode owns its interval(s); switching clears one set and starts
+-- the other. Assigned to the forward-declared upvalues so setMode can drive them.
+local modernInterval, eyeDetectInterval, eyeInputInterval
+
+local function startMode()
+    if oldMode then
+        eyeShown = false
+        eyeDetectInterval = SetInterval(eyeDetectTick, checkInterval)
+        eyeInputInterval = SetInterval(eyeInputTick, 0)
+    else
+        modernInterval = SetInterval(modernTick, checkInterval)
+    end
+end
+
+local function stopMode()
+    if modernInterval then
+        ClearInterval(modernInterval); modernInterval = nil
+    end
+    if eyeDetectInterval then
+        ClearInterval(eyeDetectInterval); eyeDetectInterval = nil
+    end
+    if eyeInputInterval then
+        ClearInterval(eyeInputInterval); eyeInputInterval = nil
+    end
+    if renderInterval then stopRender() end
+
+    setCrosshair(false)
+    ebox.set(false)
+    if eyeShown then
+        eyeShown = false
+        sendNui('eyeActive', false)
+    end
+    eyeHasTarget = false
+    lastEyeSig = nil
+    locations = {}
+end
+
+SetTimeout(500, startMode)
+
+-- Settings menu (/target) ------------------------------------------------------
+-- Switches the targeting mode live and persists the choice per-player (KVP).
+---@param mode 'old' | 'modern'
+local function setMode(mode)
+    local wantOld = mode == 'old'
+    if wantOld == oldMode then return end
+
+    -- closeMenu no-ops unless a modern menu is open, so the settings panel keeps NUI focus.
+    closeMenu()
+    stopMode() -- clear the current mode's intervals + tear down its on-screen UI
+
+    oldMode = wantOld
+    oldEyeActive = false
+    sendNui('clearTargets')
+
+    startMode() -- start the new mode's intervals
+end
+
+local function openSettings()
+    if settingsOpen or IsNuiFocused() or IsPauseMenuActive() or state.isDisabled() then return end
+
+    settingsOpen = true
+    oldEyeActive = false
+
+    -- Hide any in-world targeting UI behind the panel.
+    if renderInterval then stopRender() end
+    setCrosshair(false)
+    sendNui('eyeActive', false)
+
+    state.setNuiFocus(true, true)
+    sendNui('openSettings', {
+        mode = oldMode and 'old' or 'modern',
+        locale = {
+            title = locale('settings_title'),
+            modeLabel = locale('settings_mode'),
+            modernLabel = locale('mode_modern'),
+            modernDesc = locale('mode_modern_desc'),
+            oldLabel = locale('mode_old'),
+            oldDesc = locale('mode_old_desc'),
+        },
+    })
+end
+
+local function closeSettings()
+    if not settingsOpen then return end
+    settingsOpen = false
+    state.setNuiFocus(false, false)
+    sendNui('closeSettings')
+end
+
+RegisterNUICallback('closeSettings', function(_, cb)
+    cb('ok')
+    closeSettings()
+end)
+
+RegisterNUICallback('setTargetMode', function(data, cb)
+    cb('ok')
+    local mode = type(data) == 'table' and data.mode or data
+    setMode(mode == 'old' and 'old' or 'modern')
+    sendNui('settingsState', { mode = oldMode and 'old' or 'modern' })
+end)
+
+RegisterCommand(config.settingsCommand, function() openSettings() end, false)
+TriggerEvent('chat:addSuggestion', '/' .. config.settingsCommand, locale('open_settings'))
 
 if debug then
     CreateThread(function()
         while true do
+            Wait(0)
             for i = 1, #locations do
                 local loc = locations[i]
                 if loc.renderCoords then
@@ -916,7 +1296,6 @@ if debug then
                         false)
                 end
             end
-            Wait(0)
         end
     end)
 end

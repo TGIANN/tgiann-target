@@ -13,5 +13,12 @@
   "debug_object": "(Debug) 物体",
   "debug_global": "(Debug) 全局对象",
   "toggle_targeting": "交互菜单",
-  "go_back": "返回"
+  "go_back": "返回",
+  "open_settings": "打开目标设置",
+  "settings_title": "目标设置",
+  "settings_mode": "目标模式",
+  "mode_modern": "现代",
+  "mode_modern_desc": "在附近目标上显示光环 + 按 E 互动。",
+  "mode_old": "旧版",
+  "mode_old_desc": "按住 ALT 显示眼睛，看向目标，左键打开菜单。"
 }

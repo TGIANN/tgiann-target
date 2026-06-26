@@ -11,5 +11,12 @@
   "debug_ped": "(Debug) Peatón",
   "debug_vehicle": "(Debug) Vehículo",
   "debug_object": "(Debug) Objeto",
-  "toggle_targeting": "Activar/Desactivar apuntado"
+  "toggle_targeting": "Activar/Desactivar apuntado",
+  "open_settings": "Abrir ajustes de objetivo",
+  "settings_title": "Ajustes de objetivo",
+  "settings_mode": "Modo de objetivo",
+  "mode_modern": "Moderno",
+  "mode_modern_desc": "Anillos en objetivos cercanos + interactúa con E.",
+  "mode_old": "Antiguo",
+  "mode_old_desc": "Ojo con ALT, mira al objetivo, clic izquierdo para el menú."
 }

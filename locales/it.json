@@ -12,5 +12,12 @@
   "debug_vehicle": "(Debug) Vehicle",
   "debug_object": "(Debug) Object",
   "toggle_targeting": "Apri/Chiudi targeting",
-  "go_back": "Indietro"
+  "go_back": "Indietro",
+  "open_settings": "Apri impostazioni di mira",
+  "settings_title": "Impostazioni di mira",
+  "settings_mode": "Modalità di mira",
+  "mode_modern": "Moderno",
+  "mode_modern_desc": "Anelli sui bersagli vicini + interagisci con E.",
+  "mode_old": "Vecchio",
+  "mode_old_desc": "Occhio con ALT, guarda il bersaglio, clic sinistro per il menu."
 }

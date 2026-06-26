@@ -15,5 +15,12 @@
   "toggle_targeting": "Hedeflemeyi aç/kapa",
   "go_back": "Geri dön",
   "interact": "Etkileşim",
-  "open_global_menu": "Global menüyü aç"
+  "open_global_menu": "Global menüyü aç",
+  "open_settings": "Hedefleme ayarlarını aç",
+  "settings_title": "Hedefleme Ayarları",
+  "settings_mode": "Hedefleme Modu",
+  "mode_modern": "Modern",
+  "mode_modern_desc": "Yakındaki hedeflerde halka + E ile etkileşim.",
+  "mode_old": "Eski",
+  "mode_old_desc": "ALT ile göz, hedefe bak, sol tık ile menü."
 }

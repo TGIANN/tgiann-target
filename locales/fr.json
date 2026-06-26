@@ -12,5 +12,12 @@
   "debug_vehicle": "(Debug) Véhicule",
   "debug_object": "(Debug) Objet",
   "toggle_targeting": "Afficher le système d'interaction",
-  "go_back": "Retour"
+  "go_back": "Retour",
+  "open_settings": "Ouvrir les paramètres de ciblage",
+  "settings_title": "Paramètres de ciblage",
+  "settings_mode": "Mode de ciblage",
+  "mode_modern": "Moderne",
+  "mode_modern_desc": "Anneaux sur les cibles proches + interagir avec E.",
+  "mode_old": "Ancien",
+  "mode_old_desc": "Œil avec ALT, visez la cible, clic gauche pour le menu."
 }

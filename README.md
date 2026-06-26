@@ -13,9 +13,9 @@ https://docs.tgiann.com/tgiann-target
 
 ## 🖼️ Preview
 
-| Ambient ring | Focused (hold E) | Menu |
-| :---: | :---: | :---: |
-| ![Ambient ring](.github/images/ring.png) | ![Focused prompt](.github/images/ring-focus.png) | ![Menu](.github/images/menu.png) |
+| Ambient ring | Focused (hold E) | Menu | Settings (`/target`) |
+| :---: | :---: | :---: | :---: |
+| ![Ambient ring](.github/images/ring.png) | ![Focused prompt](.github/images/ring-focus.png) | ![Menu](.github/images/menu.png) | ![Settings menu](.github/images/settings.png) |
 
 ## What's different from ox_target
 
@@ -23,8 +23,10 @@ The public API (`addBoxZone`, `addGlobalVehicle`, `addLocalEntity`, `canInteract
 `onSelect`, `event`, `groups`, `items`, sub-menus, …) is **identical to ox_target**, so
 existing code keeps working. The behaviour and presentation changed:
 
-- **Always-on, look-based interaction** — no ALT to hold. Nearby targets show an ambient
-  marker; look at one and it focuses into an **"E" prompt**, hold E to interact.
+- **Two targeting modes** — `modern` (default) and `old` (ox-classic eye), switchable live
+  from the in-game **`/target`** settings menu (see [Targeting modes](#-targeting-modes)).
+- **Always-on, look-based interaction** (modern mode) — no ALT to hold. Nearby targets show
+  an ambient marker; look at one and it focuses into an **"E" prompt**, hold E to interact.
 - **Modern, ARC-Raiders-style markers** — ambient rings drawn in-game; the focused prompt
   is rendered as a **DUI texture drawn in-game**, so its position updates with no per-frame
   NUI cost.
@@ -36,6 +38,21 @@ existing code keeps working. The behaviour and presentation changed:
 - **qb-target compatibility layer** built in (see below).
 - **Convars** are read under both `tgiann-target:*` **and** `ox_target:*`.
 - Cleaner, modular codebase (split utils, cached `canInteract`, throttled detection).
+
+## 🎯 Targeting modes
+
+Two interaction styles ship in the box. Players switch between them live with the
+**`/target`** command (the command name is configurable via `settingsCommand`):
+
+- **`modern`** (default) — always-on, look-based: ambient rings on nearby targets, look at
+  one to focus its **"E" prompt**, hold E to interact. ALT opens the global menu.
+- **`old`** — ox-classic eye: **hold ALT** to aim a centre reticle, point at a target to
+  list its options inline, **left-click** to grab the cursor and pick one (right-click/aim
+  releases it).
+
+The chosen mode is saved per-player in the **UI's localStorage**, so it persists across
+restarts. When nothing is saved yet, the `targetMode` convar decides the default. The
+settings menu texts are pulled from the locale files (`locales/*.json`).
 
 ## ✅ Compatibility
 
@@ -109,12 +126,18 @@ Then remove both original resources and `ensure tgiann-target`.
 Set them under your resource name **or** `ox_target:` (both work):
 
 ```cfg
+setr tgiann-target:targetMode "modern"  # default mode: "modern" or "old" (eye)
+setr tgiann-target:settingsCommand "target" # command that opens the settings menu
 setr tgiann-target:holdDuration 600     # ms to hold E
 setr tgiann-target:interactKey 38       # interact control (38 = E)
 setr tgiann-target:maxDistance 10.0     # max marker distance (m)
 setr tgiann-target:focusRadius 0.1      # reticle focus radius for zones
+setr tgiann-target:objectProbeTolerance 1.0 # extra range when re-probing missed objects (0 disables)
 setr tgiann-target:duiScale 0.07        # on-screen size of the E prompt
 setr tgiann-target:ringSize 0.025       # on-screen size of the ambient ring
 setr tgiann-target:themeColor "#36ff9f" # accent colour
 setr tgiann-target:debug 1              # enable debug zones/ped
 ```
+
+> `targetMode` only sets the **default**. Once a player picks a mode in `/target`, their
+> localStorage choice takes over until they change it again.

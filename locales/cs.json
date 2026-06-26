@@ -12,5 +12,12 @@
   "debug_vehicle": "(Debug) Vozidlo",
   "debug_object": "(Debug) Objekt",
   "toggle_targeting": "Výběr zaměření",
-  "go_back": "Zpět"
+  "go_back": "Zpět",
+  "open_settings": "Otevřít nastavení zaměřování",
+  "settings_title": "Nastavení zaměřování",
+  "settings_mode": "Režim zaměřování",
+  "mode_modern": "Moderní",
+  "mode_modern_desc": "Kroužky na blízkých cílech + interakce klávesou E.",
+  "mode_old": "Starý",
+  "mode_old_desc": "Oko klávesou ALT, podívej se na cíl, levým klikem otevři menu."
 }

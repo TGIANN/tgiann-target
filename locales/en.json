@@ -15,5 +15,12 @@
   "toggle_targeting": "Toggle targeting",
   "go_back": "Go back",
   "interact": "Interact",
-  "open_global_menu": "Open global menu"
+  "open_global_menu": "Open global menu",
+  "open_settings": "Open target settings",
+  "settings_title": "Target Settings",
+  "settings_mode": "Targeting Mode",
+  "mode_modern": "Modern",
+  "mode_modern_desc": "Rings on nearby targets + interact with E.",
+  "mode_old": "Old",
+  "mode_old_desc": "Eye with ALT, look at target, left-click for menu."
 }

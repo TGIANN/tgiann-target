@@ -11,5 +11,12 @@
   "debug_ped": "(Debug) Ped",
   "debug_vehicle": "(Debug) Fahrzeug",
   "debug_object": "(Debug) Objekt",
-  "toggle_targeting": "Zielen umschalten"
+  "toggle_targeting": "Zielen umschalten",
+  "open_settings": "Zieleinstellungen öffnen",
+  "settings_title": "Zieleinstellungen",
+  "settings_mode": "Zielmodus",
+  "mode_modern": "Modern",
+  "mode_modern_desc": "Ringe an nahen Zielen + Interaktion mit E.",
+  "mode_old": "Alt",
+  "mode_old_desc": "Auge mit ALT, Ziel anvisieren, Linksklick für Menü."
 }

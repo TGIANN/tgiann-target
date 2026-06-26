@@ -12,5 +12,12 @@
   "debug_vehicle": "(Debug) Veículo",
   "debug_object": "(Debug) Objeto",
   "toggle_targeting": "Alternar mira",
-  "go_back": "Voltar"
+  "go_back": "Voltar",
+  "open_settings": "Abrir configurações de alvo",
+  "settings_title": "Configurações de alvo",
+  "settings_mode": "Modo de alvo",
+  "mode_modern": "Moderno",
+  "mode_modern_desc": "Anéis nos alvos próximos + interagir com E.",
+  "mode_old": "Antigo",
+  "mode_old_desc": "Olho com ALT, olhe para o alvo, clique esquerdo para o menu."
 }

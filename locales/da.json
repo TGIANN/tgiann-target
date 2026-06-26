@@ -13,5 +13,12 @@
   "debug_object": "(Debug) Objekt",
   "debug_global": "(Debug) Global",
   "toggle_targeting": "Skift målretning",
-  "go_back": "Gå tilbage"
+  "go_back": "Gå tilbage",
+  "open_settings": "Åbn målretningsindstillinger",
+  "settings_title": "Målretningsindstillinger",
+  "settings_mode": "Målretningstilstand",
+  "mode_modern": "Moderne",
+  "mode_modern_desc": "Ringe på nærliggende mål + interager med E.",
+  "mode_old": "Gammel",
+  "mode_old_desc": "Øje med ALT, kig på målet, venstreklik for menu."
 }

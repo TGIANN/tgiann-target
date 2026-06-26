@@ -13,5 +13,12 @@
   "debug_object": "(Debug) Obiect",
   "debug_global": "(Debug) Global",
   "toggle_targeting": "Foloseste ochiul",
-  "go_back": "Întoarce-te"
+  "go_back": "Întoarce-te",
+  "open_settings": "Deschide setările de țintire",
+  "settings_title": "Setări de țintire",
+  "settings_mode": "Mod de țintire",
+  "mode_modern": "Modern",
+  "mode_modern_desc": "Inele pe țintele apropiate + interacționează cu E.",
+  "mode_old": "Vechi",
+  "mode_old_desc": "Ochi cu ALT, privește ținta, clic stânga pentru meniu."
 }

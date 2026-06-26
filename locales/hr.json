@@ -11,5 +11,12 @@
   "debug_ped": "(Debug) Ped",
   "debug_vehicle": "(Debug) Auto",
   "debug_object": "(Debug) Objekt",
-  "toggle_targeting": "Upali/Ugasi Target sistem"
+  "toggle_targeting": "Upali/Ugasi Target sistem",
+  "open_settings": "Otvori postavke ciljanja",
+  "settings_title": "Postavke ciljanja",
+  "settings_mode": "Način ciljanja",
+  "mode_modern": "Moderni",
+  "mode_modern_desc": "Prstenovi na obližnjim ciljevima + interakcija s E.",
+  "mode_old": "Stari",
+  "mode_old_desc": "Oko s ALT, gledaj u cilj, lijevi klik za izbornik."
 }

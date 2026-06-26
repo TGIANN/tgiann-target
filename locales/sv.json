@@ -13,5 +13,12 @@
   "debug_object": "(Debug) Objekt",
   "debug_global": "(Debug) Global",
   "toggle_targeting": "Växla Target",
-  "go_back": "Gå tillbaka"
+  "go_back": "Gå tillbaka",
+  "open_settings": "Öppna målinställningar",
+  "settings_title": "Målinställningar",
+  "settings_mode": "Målläge",
+  "mode_modern": "Modern",
+  "mode_modern_desc": "Ringar på närliggande mål + interagera med E.",
+  "mode_old": "Gammal",
+  "mode_old_desc": "Öga med ALT, titta på målet, vänsterklicka för meny."
 }

@@ -11,5 +11,12 @@
   "debug_ped": "(Debug) Pešec",
   "debug_vehicle": "(Debug) Vozilo",
   "debug_object": "(Debug) Predmet",
-  "toggle_targeting": "Vklopi/Izklopi tretje oko"
-  }
+  "toggle_targeting": "Vklopi/Izklopi tretje oko",
+  "open_settings": "Odpri nastavitve ciljanja",
+  "settings_title": "Nastavitve ciljanja",
+  "settings_mode": "Način ciljanja",
+  "mode_modern": "Sodobni",
+  "mode_modern_desc": "Obroči na bližnjih ciljih + interakcija s tipko E.",
+  "mode_old": "Stari",
+  "mode_old_desc": "Oko s tipko ALT, poglej cilj, levi klik za meni."
+}

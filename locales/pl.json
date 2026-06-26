@@ -12,5 +12,12 @@
   "debug_vehicle": "(Debug) Pojazd",
   "debug_object": "(Debug) Obiekt",
   "toggle_targeting": "Przełącz celowanie",
-  "go_back": "Wróć"
+  "go_back": "Wróć",
+  "open_settings": "Otwórz ustawienia celowania",
+  "settings_title": "Ustawienia celowania",
+  "settings_mode": "Tryb celowania",
+  "mode_modern": "Nowoczesny",
+  "mode_modern_desc": "Pierścienie na pobliskich celach + interakcja klawiszem E.",
+  "mode_old": "Stary",
+  "mode_old_desc": "Oko klawiszem ALT, spójrz na cel, lewy przycisk otwiera menu."
 }

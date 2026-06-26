@@ -11,5 +11,12 @@
   "debug_ped": "(Debug) Ped",
   "debug_vehicle": "(Debug) Ajoneuvo",
   "debug_object": "(Debug) Objekti",
-  "toggle_targeting": "Päällä/Pois tähtäys"
+  "toggle_targeting": "Päällä/Pois tähtäys",
+  "open_settings": "Avaa kohdistusasetukset",
+  "settings_title": "Kohdistusasetukset",
+  "settings_mode": "Kohdistustila",
+  "mode_modern": "Moderni",
+  "mode_modern_desc": "Renkaat lähikohteissa + vuorovaikutus E:llä.",
+  "mode_old": "Vanha",
+  "mode_old_desc": "Silmä ALT:lla, katso kohdetta, vasen klikkaus avaa valikon."
 }

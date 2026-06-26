@@ -11,5 +11,12 @@
   "debug_ped": "(Debug) Ped",
   "debug_vehicle": "(Debug) Voertuig",
   "debug_object": "(Debug) Object",
-  "toggle_targeting": "Toggle richten"
+  "toggle_targeting": "Toggle richten",
+  "open_settings": "Doelinstellingen openen",
+  "settings_title": "Doelinstellingen",
+  "settings_mode": "Doelmodus",
+  "mode_modern": "Modern",
+  "mode_modern_desc": "Ringen op nabije doelen + interactie met E.",
+  "mode_old": "Oud",
+  "mode_old_desc": "Oog met ALT, kijk naar doel, linkermuisklik voor menu."
 }

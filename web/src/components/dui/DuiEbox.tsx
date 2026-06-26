@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useNuiEvent, fetchNui } from "fivem-nui-react";
-import { useEffect, useState } from "react";
+import { useNuiEvent } from "fivem-nui-react";
+import { useState } from "react";
 import { setThemeColor, ThemeColorData } from "../../setTheme";
 
 interface EboxData {
@@ -25,10 +25,6 @@ function DuiEbox() {
 
   useNuiEvent<EboxData>("setEbox", (d) => setData(d));
   useNuiEvent<ThemeColorData>("setThemeColor", (d) => setThemeColor(d));
-
-  useEffect(() => {
-    fetchNui("eboxReady").catch(() => undefined);
-  }, []);
 
   return (
     <div className="dui_ebox_root">
@@ -71,7 +67,9 @@ function DuiEbox() {
               </AnimatePresence>
             </div>
 
-            {data.label !== "" && <div className="dui_ebox_text">{data.label}</div>}
+            {data.label !== "" && (
+              <div className="dui_ebox_text">{data.label}</div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

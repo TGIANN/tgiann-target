@@ -12,5 +12,12 @@
   "debug_vehicle": "(Debug) Sõiduk",
   "debug_object": "(Debug) Objekt",
   "toggle_targeting": "Näita kolmandat silma",
-  "go_back": "Mine tagasi"
+  "go_back": "Mine tagasi",
+  "open_settings": "Ava sihtimise sätted",
+  "settings_title": "Sihtimise sätted",
+  "settings_mode": "Sihtimisrežiim",
+  "mode_modern": "Kaasaegne",
+  "mode_modern_desc": "Rõngad lähedastel sihtmärkidel + suhtle klahviga E.",
+  "mode_old": "Vana",
+  "mode_old_desc": "Silm ALT-iga, vaata sihtmärki, vasakklõps menüü jaoks."
 }

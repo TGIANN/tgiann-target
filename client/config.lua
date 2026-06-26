@@ -5,6 +5,13 @@ local convar = require 'client.utils.convar'
 local checkInterval = convar.int('checkInterval', 250)
 
 return {
+    -- Targeting style:
+    --   "modern" -> ambient proximity rings + hold-E to interact (default).
+    --   "old"    -> ox-classic eye: hold ALT to aim a centre reticle, the entity under
+    --               the crosshair is outlined, left-click opens its option menu.
+    targetMode = convar.str('targetMode', 'old'),
+    -- Command that opens the settings menu.
+    settingsCommand = convar.str('settingsCommand', 'target'),
     -- Detection cadence (ms); targets are re-scanned this often.
     checkInterval = checkInterval,
     -- How long the interact key must be held (ms) before it triggers.
@@ -17,6 +24,9 @@ return {
     maxDistance = convar.float('maxDistance', 10.0),
     -- Reticle radius (0..1 screen) within which a coordinate target focuses.
     focusRadius = convar.float('focusRadius', 0.1),
+    -- Extra distance (m) allowed when re-probing objects the main raycast missed (type 0).
+    -- Set to 0 to disable the object fallback probe entirely.
+    objectProbeTolerance = convar.float('objectProbeTolerance', 1.0),
     -- On-screen height (0..1) of the DUI E-prompt sprite.
     duiScale = convar.float('duiScale', 0.05),
     -- On-screen width (0..1) of the in-game ambient ring sprite.

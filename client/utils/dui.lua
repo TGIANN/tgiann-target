@@ -6,11 +6,9 @@ local config = require 'client.config'
 local DrawSprite = DrawSprite
 
 local ebox = {}
-
-local duiObj
 local ready = false
 local lastSig
-local pendingTheme
+local readyCallbacks = {}
 
 -- Wide enough that long labels don't clip; only the left part holds the box+label,
 -- the rest is transparent. Must match #dui-root in css/dui.css.
@@ -20,31 +18,34 @@ local BTN_FX = (20 + 48) / DUI_W -- key box centre as a fraction of canvas width
 local scale = config.duiScale
 local aspect = GetAspectRatio(false)
 
-CreateThread(function()
-    duiObj = lib.dui:new({
-        url = ('nui://%s/web/build/dui.html'):format(cache.resource),
-        width = DUI_W,
-        height = DUI_H,
-    })
-
-    -- Fallback in case the page's eboxReady callback never arrives.
-    SetTimeout(3000, function() ready = true end)
-end)
-
----Send/refresh the accent theme colour to the DUI page.
----@param data { background: string, color: string }
-function ebox.setTheme(data)
-    pendingTheme = data
-    if duiObj then duiObj:sendMessage({ action = 'setThemeColor', data = data }) end
-end
-
--- The page signals when it has loaded so the theme reaches it and content re-sends.
-RegisterNUICallback('eboxReady', function(_, cb)
-    cb('ok')
+-- Mark the DUI as loaded and run queued onReady callbacks (once).
+local function markReady()
+    if ready then return end
     ready = true
     lastSig = nil
-    if pendingTheme then ebox.setTheme(pendingTheme) end
-end)
+    for i = 1, #readyCallbacks do pcall(readyCallbacks[i]) end
+    readyCallbacks = {}
+end
+
+local duiObj = lib.dui:new({
+    url = ('nui://%s/web/build/dui.html'):format(cache.resource),
+    width = DUI_W,
+    height = DUI_H,
+})
+
+SetTimeout(2000, markReady)
+
+---Run fn once the DUI page has loaded (or immediately if it already has).
+---@param fn fun()
+function ebox.onReady(fn)
+    if ready then fn() else readyCallbacks[#readyCallbacks + 1] = fn end
+end
+
+---Send the accent theme colour to the DUI page.
+---@param data { background: string, color: string }
+function ebox.setTheme(data)
+    if duiObj then duiObj:sendMessage({ action = 'setThemeColor', data = data }) end
+end
 
 ---Update the prompt content. De-duplicated: only sends when it actually changes.
 ---@param visible boolean

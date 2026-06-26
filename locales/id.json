@@ -11,5 +11,12 @@
   "debug_ped": "(Debug) Ped",
   "debug_vehicle": "(Debug) Kendaraan",
   "debug_object": "(Debug) Objek",
-  "toggle_targeting": "Tombol penargetan"
+  "toggle_targeting": "Tombol penargetan",
+  "open_settings": "Buka pengaturan target",
+  "settings_title": "Pengaturan Target",
+  "settings_mode": "Mode Target",
+  "mode_modern": "Modern",
+  "mode_modern_desc": "Cincin pada target terdekat + berinteraksi dengan E.",
+  "mode_old": "Lama",
+  "mode_old_desc": "Mata dengan ALT, lihat target, klik kiri untuk menu."
 }
