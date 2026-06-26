@@ -9,7 +9,7 @@ return {
     --   "modern" -> ambient proximity rings + hold-E to interact (default).
     --   "old"    -> ox-classic eye: hold ALT to aim a centre reticle, the entity under
     --               the crosshair is outlined, left-click opens its option menu.
-    targetMode = convar.str('targetMode', 'old'),
+    targetMode = convar.str('targetMode', 'modern'),
     -- Command that opens the settings menu.
     settingsCommand = convar.str('settingsCommand', 'target'),
     -- Detection cadence (ms); targets are re-scanned this often.
